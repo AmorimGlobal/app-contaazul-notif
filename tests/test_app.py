@@ -12,8 +12,8 @@ from urllib.parse import parse_qsl, urlparse, parse_qs
 os.environ.update({"CRON_SECRET": "segredo-teste", "CONTAAZUL_CLIENT_ID": "cid", "CONTAAZUL_CLIENT_SECRET": "csec",
                    "APP_URL": "https://app.exemplo", "PORTAL_URL": "https://portal.exemplo",
                    "BITRIX_CLIENT_ID": "local.teste", "BITRIX_CLIENT_SECRET": "bsec", "KV_URL": ""})
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "api"))
-import index as A  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import app as A  # noqa: E402
 
 BITRIX_REAL, CONTA_AZUL_REAL = A._bitrix, A._conta_azul
 
