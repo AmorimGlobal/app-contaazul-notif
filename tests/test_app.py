@@ -274,6 +274,18 @@ class Testes(unittest.TestCase):
         r = A.varrer(bx, ContaAzulFalsa, simular=True, negocio=99, hoje=HOJE)
         self.assertIn('não está em andamento', r['detalhe']['situacao'])
 
+    def test_diagnostico_mostra_formato_sem_valores(self):
+        r = A.diagnostico_conta_azul(ContaAzulFalsa(pessoas_ok=False), HOJE)
+        self.assertTrue(r['contas_a_receber_periodo_longo']['ok'])
+        self.assertFalse(r['pessoas']['ok'])
+        self.assertIn('HTTP 404', r['pessoas']['erro'])
+        formato = r['contas_a_receber_periodo_longo']['formato_do_primeiro_item']
+        self.assertEqual(formato['cliente'], {'id': 'str', 'nome': 'str'})
+        self.assertEqual(formato['nao_pago'], 'int')
+        texto = json.dumps(r, ensure_ascii=False)
+        self.assertNotIn('Maria', texto, "nenhum valor de cliente sai no diagnóstico")
+        self.assertEqual(A.app.test_client().get('/contaazul/diagnostico').status_code, 403)
+
     def test_rotas_pedem_a_chave(self):
         c = A.app.test_client()
         self.assertEqual(c.get('/adimplencia/varrer').status_code, 403)

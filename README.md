@@ -62,6 +62,7 @@ As tags valem para o portal todo e precisam de permissão de administrador. Se o
 
 ### 6. Primeira rodada
 
+0. `https://<app>.vercel.app/contaazul/diagnostico?chave=<CRON_SECRET>` confere se cada API da Conta Azul responde. Veja em especial `pessoas`, de onde vem o CPF.
 1. `https://<app>.vercel.app/adimplencia/varrer?chave=<CRON_SECRET>&simular=1` só calcula, sem mexer em card nenhum. Confira `achados_por` (CPF/CNPJ, e-mail, nome) e `sem_conta_azul`.
 2. Sem `simular`, a rodada grava. Cada rodada grava até 400 tags; enquanto `pendentes` for maior que zero, rode de novo.
 
@@ -71,6 +72,7 @@ As tags valem para o portal todo e precisam de permissão de administrador. Se o
 | --- | --- |
 | `/bitrix` | Instalação e tela do aplicativo dentro do Bitrix (situação da conexão e da última varredura). |
 | `/contaazul/conectar`, `/contaazul/callback` | Conexão com a Conta Azul (OAuth 2.0). |
+| `/contaazul/diagnostico` | Depois de conectar: uma chamada pequena a cada API da Conta Azul que a varredura usa, mostrando se responde e os **nomes** dos campos (nunca os valores). |
 | `/adimplencia/varrer` | A varredura. Opções: `&simular=1` (só calcula), `&negocio=<ID>` (um negócio só, com o texto que iria para o card), `&atualizar=1` (relê a Conta Azul mesmo com a foto recente). |
 | `/adimplencia/log` | As últimas 30 varreduras, só com contagens. |
 

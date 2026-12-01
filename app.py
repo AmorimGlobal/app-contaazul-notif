@@ -764,6 +764,51 @@ def contaazul_callback():
     return "<p>Conta Azul conectada. Pode fechar esta janela.</p>"
 
 
+def _formato(x, nivel=0):
+    """Só os nomes dos campos (e os de dentro), nunca os valores: o resultado pode ser mostrado sem expor cliente."""
+    if isinstance(x, dict):
+        return {k: _formato(v, nivel + 1) for k, v in sorted(x.items())} if nivel < 2 else sorted(x)
+    if isinstance(x, list):
+        return [_formato(x[0], nivel + 1)] if x else []
+    return type(x).__name__
+
+
+def diagnostico_conta_azul(ca, hoje):
+    """Uma chamada pequena a cada API que a varredura usa: confere se respondem e o formato do que voltam.
+    Foi o que ficou sem conferir na construção (01/12/2026), porque a documentação pública não mostra
+    a API de pessoas e não diz se aceita um período de vencimento longo."""
+    testes = {
+        'contas_a_receber_30_dias': ('/v1/financeiro/eventos-financeiros/contas-a-receber/buscar', {
+            'data_vencimento_de': (hoje - timedelta(days=30)).isoformat(), 'data_vencimento_ate': hoje.isoformat()}),
+        'contas_a_receber_periodo_longo': ('/v1/financeiro/eventos-financeiros/contas-a-receber/buscar', {
+            'data_vencimento_de': ADIMPLENCIA_DESDE, 'data_vencimento_ate': (hoje + timedelta(days=3 * 365)).isoformat()}),
+        'contratos': ('/v1/contratos', {'data_inicio': '2015-01-01', 'data_fim': (hoje + timedelta(days=5 * 365)).isoformat()}),
+        'pessoas': ('/v1/pessoas', {}),
+    }
+    saida = {}
+    for nome, (caminho, params) in testes.items():
+        try:
+            j = ca(caminho, {**params, 'pagina': 1, 'tamanho_pagina': 10}) or {}
+            itens = j if isinstance(j, list) else next((j[k] for k in ('itens', 'items') if isinstance(j.get(k), list)), [])
+            saida[nome] = {'ok': True, 'total': None if isinstance(j, list) else j.get('itens_totais'),
+                           'chaves_da_resposta': sorted(j) if isinstance(j, dict) else 'lista',
+                           'formato_do_primeiro_item': _formato(itens[0]) if itens else None}
+        except ErroContaAzul as e:
+            saida[nome] = {'ok': False, 'erro': str(e)[:300]}
+    return saida
+
+
+@app.route('/contaazul/diagnostico', methods=['GET'])
+def contaazul_diagnostico():
+    """Depois de conectar: ?chave=... mostra se cada API da Conta Azul responde e o formato (sem valores)."""
+    if not _chave_ok():
+        return jsonify({"error": "chave inválida"}), 403
+    try:
+        return jsonify(diagnostico_conta_azul(_conta_azul(), _hoje_br()))
+    except ErroContaAzul as e:
+        return jsonify({"error": str(e)}), 502
+
+
 @app.route('/adimplencia/varrer', methods=['GET', 'POST'])
 def adimplencia_varrer():
     """O cron da Vercel chama todo dia. Na mão: ?chave=...&simular=1 (só calcula), &negocio=123
